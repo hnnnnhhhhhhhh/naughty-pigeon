@@ -7,7 +7,74 @@
 <meta property="og:image" content="https://hnnnnhhhhhhhh.github.io/naughty-pigeon/street.png">
 <meta property="og:url" content="https://hnnnnhhhhhhhh.github.io/naughty-pigeon/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://hnnnnhhhhhhhh.github.io/naughty-pigeon/"><meta name="apple-mobile-web-app-title" content="可恶的鸽子">
+<link rel="canonical" href="https://hnnnnhhhhhhhh.github.io/naughty-pigeon/">
+<script>// Public build only. One page load, many idempotent checkpoints.
+(()=>{
+ if(location.origin!=='https://hnnnnhhhhhhhh.github.io' || !location.pathname.startsWith('/naughty-pigeon/') ||
+    navigator.globalPrivacyControl||navigator.doNotTrack==='1'||navigator.webdriver)return
+ const endpoint='https://naughty-pigeon-stats.hnnnnhhhhhhhh.workers.dev/visit'
+ const pref='naughty-pigeon:optout'
+ let disabled=false
+ try{disabled=localStorage.getItem(pref)==='yes'}catch{}
+ document.addEventListener('DOMContentLoaded',()=>{
+  const toggle=document.getElementById('statsPref')
+  if(!toggle)return
+  const update=()=>{toggle.textContent=disabled?'匿名访问统计已关闭 · 开启':'匿名访问与时长统计 · 关闭'}
+  toggle.hidden=false;update()
+  toggle.onclick=()=>{
+   disabled=!disabled
+   try{
+    localStorage.setItem(pref,disabled?'yes':'no')
+    if(disabled)localStorage.removeItem('naughty-pigeon:visitor')
+   }catch{}
+   update()
+   if(disabled){from=null;started=total=0;view=crypto.randomUUID();visitor=crypto.randomUUID()}
+   else{try{localStorage.setItem('naughty-pigeon:visitor',visitor)}catch{};show()}
+  }
+ })
+ let visitor=crypto.randomUUID(),view=crypto.randomUUID()
+ try{
+  const id=localStorage.getItem('naughty-pigeon:visitor')
+  if(id&&/^[0-9a-f-]{36}$/.test(id))visitor=id
+  else if(!disabled)localStorage.setItem('naughty-pigeon:visitor',visitor)
+ }catch{}
+ const mobile=Number(matchMedia('(pointer: coarse)').matches)
+ let started=0,total=0,from=null,last=''
+ function send(force=false){
+  if(from===null)return
+  const seconds=Math.floor((total+performance.now()-from)/1000)
+  const data=JSON.stringify({view,visitor,started,seconds,mobile})
+  if(data===last&&!force)return
+  last=data
+  try{if(navigator.sendBeacon?.(endpoint,data))return}catch{}
+  fetch(endpoint,{method:'POST',mode:'no-cors',credentials:'omit',body:data,keepalive:true}).catch(()=>{})
+ }
+ function show(){
+  if(!disabled&&document.visibilityState==='visible'&&from===null){
+   from=performance.now()
+   send()
+  }
+ }
+ function hide(){
+  if(from===null)return
+  send(true)
+  total+=performance.now()-from;from=null
+ }
+ function play(e){
+  if(disabled||started||!e.isTrusted||!document.getElementById('veil')?.hidden)return
+  if(e.type==='keydown'?!/^(Key[WASDQEF]|Space|Arrow(Up|Down|Left|Right))$/.test(e.code):
+     !e.target.closest('#view,#pad,#touch,#actionTap,#flightTap,#dropTap'))return
+  started=1;send()
+ }
+ addEventListener('pointerdown',play,true)
+ addEventListener('keydown',play,true)
+ document.addEventListener('visibilitychange',()=>document.hidden?hide():show())
+ addEventListener('pageshow',show)
+ addEventListener('pagehide',hide)
+ setInterval(()=>send(),30000)
+ show()
+})()
+</script><meta name="apple-mobile-web-app-title" content="可恶的鸽子">
 <style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 :root{--ink:#282537;--paper:#fff7df;--gold:#ffbe36;--edge:2.6px solid var(--ink)}
@@ -130,7 +197,7 @@ section *{touch-action:pan-y}
 #tireBar{position:absolute;bottom:0;left:0;height:6px;width:100%;background:#ffca50;transform-origin:left}
 @media(pointer:coarse),(max-width:810px){#pressure{top:21%;font-size:14px}}
 @media(max-height:490px){#pressure{top:14%}}
-</style></head><body>
+#statsPref{font-size:12px;background:none;box-shadow:none;border:0;padding:6px 0 0;color:#6c5f54}#home[hidden]+#statsPref{display:none}</style></head><body>
 <canvas id="view"></canvas><div id="hud">
 <button id="score" aria-haspopup="dialog"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M16 34C5 34-1 22 6 12q0 4 4 5C8 11 16 9 14 2q10 4 9 15 4-2 3-6c9 13 0 23-10 23Z"/><path fill="#ffcf48" stroke="none" d="M9 29q-3-5 4-11l1 4 4-8c1 7 9 10 5 15q-7 7-14 0Z"/><path fill="none" stroke-width="2.8" d="m8 21 5 3m11-3-5 3"/><path fill="currentColor" d="m14 27 2 2 2-2Z"/></svg><span><strong id="points">恶名 Lv.1</strong><i><b id="rankFill"></b></i></span></button>
 <button id="shop" aria-label="小卖部" title="小卖部 (B)"><i>Ⅰ</i><b id="coins">0</b>小卖部</button><div id="task"></div>
@@ -144,7 +211,7 @@ section *{touch-action:pan-y}
 <div id="pad"><div id="stick"></div></div><div id="touch"><button id="chase">啄人</button><button id="rest">停靠</button><button id="drop">便便</button><button id="up">起飞</button></div>
 <div id="danger" role="status" hidden><strong id="alertTitle"></strong><span id="alertAction"></span><i id="fuse"></i></div>
 <button hidden id="pressure"><strong id="secs"></strong>连点加快啄胎<i id="tireBar"></i></button><div id="timing" class="plate" hidden><strong id="timingText"></strong><div><i id="sweet"></i><b id="pin"></b></div></div><div id="note"></div><div id="pop"></div>
-<div id="veil" hidden><section class="plate"><button id="close" aria-label="关闭">✕</button><h2 id="title"></h2><div id="menu"></div><button id="go">继续游戏</button><button id="home">回到起点</button></section></div>
+<div id="veil" hidden><section class="plate"><button id="close" aria-label="关闭">✕</button><h2 id="title"></h2><div id="menu"></div><button id="go">继续游戏</button><button id="home">回到起点</button><button hidden id="statsPref"></button></section></div>
 </div><!--
 
 Copyright 2010-2023 Three.js Authors
